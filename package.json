@@ -12,6 +12,7 @@
     "lint": "biome lint .",
     "lint:fix": "biome lint --write .",
     "preview": "NODE_OPTIONS=--no-warnings vite preview",
+    "preview:mock": "VITE_MOCK_BACKEND=1 NODE_OPTIONS=--no-warnings vite build --outDir dist-mock && VITE_MOCK_BACKEND=1 NODE_OPTIONS=--no-warnings vite preview --outDir dist-mock --port 53770",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",

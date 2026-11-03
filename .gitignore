@@ -15,6 +15,9 @@ node_modules
 
 dist
 dist-ssr
+# `pnpm preview:mock` output — kept out of dist/ so Playwright, which reuses
+# whatever is served there, can never test a build wired to the mock backend.
+dist-mock
 *.local
 
 # Editor directories and files

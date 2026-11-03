@@ -10,6 +10,7 @@ StakeCore is a React SPA for a crypto staking infrastructure provider operating 
 
 - **Dev server**: `pnpm dev`
 - **Build**: `pnpm build`
+- **Preview against a mocked backend**: `pnpm preview:mock` — builds into `dist-mock/` and serves https://localhost:53770 with recorded responses from `mock/fixtures/` (see [mock/backend.js](mock/backend.js); `MOCK_LATENCY_MS` and `MOCK_FAIL=1` simulate a slow or failing backend). Kept off `dist/` and port 4173 so Playwright never reuses a mock build.
 - **Lint**: `pnpm lint` (Biome) / `pnpm lint:fix` (applies safe fixes)
 - **Test**: `pnpm test` (one-shot) / `pnpm test:watch` (watch mode)
 - **Regenerate API client**: `pnpm openapi-gen && pnpm openapi-fix`

@@ -3,6 +3,7 @@ import path from 'path'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import basicSsl from '@vitejs/plugin-basic-ssl'
+import { mockBackend } from './mock/backend.js'
 
 
 // Publishes the repo-root openapi.json at /openapi.json, which /AGENTS.md
@@ -91,8 +92,12 @@ const utf8TextTypes = () => {
   }
 }
 
+// `pnpm preview:mock` sets this for both the build (src/main.tsx points the
+// client at its own origin) and the preview server (which then answers /api).
+const useMockBackend = process.env.VITE_MOCK_BACKEND === '1'
+
 export default defineConfig({
-  plugins: [react(), basicSsl(), openapiSchema(), utf8TextTypes()],
+  plugins: [react(), basicSsl(), openapiSchema(), utf8TextTypes(), useMockBackend && mockBackend()],
   base: '/',
   // The devcontainer publishes 5173 and 4173 to the host
   // (.devcontainer/docker-compose.yaml). Vite binds loopback by default,
