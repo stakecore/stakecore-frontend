@@ -77,6 +77,15 @@
     padding: 16px;
 }
 
+// Chain label on the left, APY on the right, one line.
+.protocols-tile-meta {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+
 .protocols-tile-category {
     display: block;
     font-family: var(--font-sans);
@@ -85,7 +94,6 @@
     text-transform: uppercase;
     letter-spacing: 0.08em;
     color: var(--main-color);
-    margin-bottom: 8px;
 }
 
 .protocols-tile-title {
@@ -105,4 +113,23 @@
     flex-shrink: 0;
     color: var(--main-color);
     transition: transform 150ms ease-out, color 150ms ease-out;
+}
+
+
+// Same small uppercase type as the chain label; only the figure is lifted to
+// the heading colour so it reads as a value, not a second label.
+.protocols-tile-apy {
+    font-family: var(--font-sans);
+    font-size: t.$text-xs;
+    font-weight: t.$weight-medium;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--main-color);
+    white-space: nowrap;
+}
+
+.protocols-tile-apy-value {
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.02em;
+    color: var(--heading-color);
 }
