@@ -4,11 +4,10 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { render, screen, cleanup, act } from '@testing-library/react'
 import AgentLoop from './agentLoop'
 import {
-  BRANCHES,
   DWELL_MS,
+  GATE_INDEX,
   N_STEPS,
   STATUS,
-  TRUNK,
   pathOf,
   type Outcome,
 } from './agentLoopBeats'
@@ -40,8 +39,8 @@ const runIncident = () => {
 const statesIn = (container: HTMLElement, scope: string) =>
   [...container.querySelectorAll<HTMLElement>(`${scope} .agent-loop-step`)].map(el => el.dataset.state)
 
-const trunk = (c: HTMLElement) => statesIn(c, '.agent-loop-trunk')
-const branch = (c: HTMLElement, outcome: Outcome) => statesIn(c, `[data-branch="${outcome}"]`)
+const rail = (c: HTMLElement) => statesIn(c, '.agent-loop-rail')
+const pending = (n: number) => Array(n).fill('pending')
 
 const text = (i: number, outcome: Outcome = 'resolved') => pathOf(outcome)[i]?.text ?? 'missing step'
 
@@ -62,8 +61,9 @@ describe('AgentLoop', () => {
     render(<AgentLoop />)
     const label = screen.getByRole('img').getAttribute('aria-label') ?? ''
     // The loop itself is invisible to a screen reader, so the label has to
-    // carry the whole story — including the branch where the agent hands off.
+    // carry the whole story — the gate, and the outcome where it hands off.
     expect(label).toMatch(/agent/i)
+    expect(label).toMatch(/permissions/i)
     expect(label).toMatch(/moves/i)
     expect(label).toMatch(/engineer/i)
   })
@@ -71,76 +71,74 @@ describe('AgentLoop', () => {
   it('opens on standby with an empty record', () => {
     const { container } = render(<AgentLoop />)
     expect(screen.getByText(STATUS.standby)).toBeTruthy()
-    expect(trunk(container)).toEqual(['pending', 'pending', 'pending'])
-    expect(branch(container, 'resolved')).toEqual(['pending', 'pending'])
-    expect(branch(container, 'handoff')).toEqual(['pending', 'pending'])
+    expect(rail(container)).toEqual(pending(N_STEPS))
     expect(screen.queryByText(text(0))).toBeNull()
   })
 
-  it('shows both outcomes as named branches before anything has run', () => {
-    render(<AgentLoop />)
-    for (const outcome of ['resolved', 'handoff'] as const) {
-      expect(screen.getByText(BRANCHES[outcome].condition)).toBeTruthy()
-      for (const step of BRANCHES[outcome].steps) expect(screen.getByText(step.stage)).toBeTruthy()
-    }
-    for (const step of TRUNK) expect(screen.getByText(step.stage)).toBeTruthy()
+  it('draws one straight rail with every stop named before anything has run', () => {
+    const { container } = render(<AgentLoop />)
+    // One list, no fork: every stop of the incident sits on the same rail.
+    expect(container.querySelectorAll('ol')).toHaveLength(1)
+    for (const step of pathOf('resolved')) expect(screen.getByText(step.stage)).toBeTruthy()
+  })
+
+  it('marks the permissions gate, and only the gate', () => {
+    const { container } = render(<AgentLoop />)
+    const gates = [...container.querySelectorAll<HTMLElement>('.agent-loop-step')]
+      .map((el, i) => (el.dataset.gate != null ? i : null))
+      .filter(i => i != null)
+    expect(gates).toEqual([GATE_INDEX])
   })
 
   it('writes a step when it starts and keeps it once it has finished', () => {
     const { container } = render(<AgentLoop />)
 
     advance(DWELL_MS.standby)
-    expect(trunk(container)).toEqual(['active', 'pending', 'pending'])
+    expect(rail(container)).toEqual(['active', ...pending(N_STEPS - 1)])
     expect(screen.getByText(text(0))).toBeTruthy()
     expect(screen.queryByText(text(1))).toBeNull()
 
     advance(DWELL_MS.step)
-    expect(trunk(container)).toEqual(['recorded', 'active', 'pending'])
+    expect(rail(container)).toEqual(['recorded', 'active', ...pending(N_STEPS - 2)])
     // The finished step is still on screen beside the one now running.
     expect(screen.getByText(text(0))).toBeTruthy()
     expect(screen.getByText(text(1))).toBeTruthy()
   })
 
-  it('commits to neither branch until the trunk is on the record', () => {
-    const { container } = render(<AgentLoop />)
+  it('names the gate in the status line while it runs', () => {
+    render(<AgentLoop />)
     advance(DWELL_MS.standby)
-    advance(DWELL_MS.step)
-    advance(DWELL_MS.step)
-
-    expect(trunk(container)).toEqual(['recorded', 'recorded', 'active'])
-    expect(branch(container, 'resolved')).toEqual(['pending', 'pending'])
-    expect(branch(container, 'handoff')).toEqual(['pending', 'pending'])
+    for (let i = 0; i < GATE_INDEX; i++) advance(DWELL_MS.step)
+    expect(screen.getByText(STATUS.gate)).toBeTruthy()
   })
 
-  it('records the branch it takes and marks the other as skipped', () => {
+  it('records the whole rail for an incident the agent resolves', () => {
     const { container } = render(<AgentLoop />)
     runIncident()
 
-    expect(trunk(container)).toEqual(['recorded', 'recorded', 'recorded'])
-    expect(branch(container, 'resolved')).toEqual(['recorded', 'recorded'])
-    expect(branch(container, 'handoff')).toEqual(['skipped', 'skipped'])
+    expect(rail(container)).toEqual(Array(N_STEPS).fill('recorded'))
     expect(screen.getByText(STATUS.resolved)).toBeTruthy()
     for (let i = 0; i < N_STEPS; i++) expect(screen.getByText(text(i))).toBeTruthy()
-    // Nothing is written at a stop the incident never reached.
-    expect(screen.queryByText(text(3, 'handoff'))).toBeNull()
+    // The other outcome's sentences are never written.
+    expect(screen.queryByText(text(GATE_INDEX, 'handoff'))).toBeNull()
   })
 
-  it('takes the other branch on the very next incident', () => {
+  it('takes the other outcome on the very next incident, on the same rail', () => {
     const { container } = render(<AgentLoop />)
     runIncident()
     advance(DWELL_MS.complete)
     runIncident()
 
-    expect(branch(container, 'handoff')).toEqual(['recorded', 'recorded'])
-    expect(branch(container, 'resolved')).toEqual(['skipped', 'skipped'])
+    expect(rail(container)).toEqual(Array(N_STEPS).fill('recorded'))
     expect(screen.getByText(STATUS.handoff)).toBeTruthy()
-    expect(screen.getByText(text(3, 'handoff'))).toBeTruthy()
+    for (let i = GATE_INDEX; i < N_STEPS; i++) expect(screen.getByText(text(i, 'handoff'))).toBeTruthy()
+    expect(container.querySelector('[data-gate]')?.getAttribute('data-tone')).toBe('blocked')
   })
 
   it('holds one complete record for reduced-motion visitors', () => {
     setReducedMotion(true)
     const { container } = render(<AgentLoop />)
-    const still = () => [...trunk(container), ...branch(container, 'resolved')]
+    const still = () => rail(container)
     expect(still()).toEqual(Array(N_STEPS).fill('recorded'))
 
     advance(60_000)
@@ -153,10 +151,10 @@ describe('AgentLoop', () => {
     act(() => setHidden(true))
 
     advance(60_000)
-    expect(trunk(container)[0]).toBe('pending')
+    expect(rail(container)[0]).toBe('pending')
 
     act(() => setHidden(false))
     advance(DWELL_MS.standby)
-    expect(trunk(container)[0]).toBe('active')
+    expect(rail(container)[0]).toBe('active')
   })
 })

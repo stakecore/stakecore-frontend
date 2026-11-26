@@ -1,20 +1,24 @@
 // The incident loop behind agentLoop.tsx, as a pure step function.
 //
-// The pipeline is a trunk that forks. Every incident runs the trunk, then one
-// of two branches, and the picture draws both branches at all times so both
-// outcomes are on screen whichever one an incident takes:
+// The pipeline is one straight rail with a gate in it. Every incident runs the
+// same six stops in order; the gate decides what the last two say:
 //
-//   Error → Alert → Agent ─┬─ Fix ────── Resolved     (within its permissions)
-//                          └─ Hand-off ─ Engineer     (outside them)
+//   Error → Alert → Agent → ◆ Evaluate agent permissions → Action → Outcome
+//                             permitted:     moves the job      job runs again
+//                             not permitted: says so            engineer takes over
+//
+// The stage names are the same on both paths, so the rail is one fixed map
+// and nothing on it gives the verdict away before the gate is reached. Only
+// the sentences written at the gate and after it differ.
 //
 // An incident is always N_STEPS steps long, run strictly in order. A step is
 // written when it starts and stays on the record when it finishes, so the
 // picture accumulates and is only cleared when the next standby begins:
 //
-//   standby → step 0 → step 1 → … → step 4 → complete → standby → …
+//   standby → step 0 → step 1 → … → step 5 → complete → standby → …
 //             (each step joins the record as the next one starts)
 //
-// Incidents alternate between the two branches, starting with the agent's own
+// Incidents alternate between the two outcomes, starting with the agent's own
 // fix, so the same path never runs twice in a row and a visitor has seen both
 // within two incidents. The alternation is a storytelling choice, NOT a
 // measured rate.
@@ -24,7 +28,8 @@
 
 export type Outcome = 'resolved' | 'handoff'
 export type Phase = 'standby' | 'running' | 'complete'
-export type Tone = 'bad' | 'neutral' | 'good'
+// `blocked` is the gate saying no: not a failure, the restriction working.
+export type Tone = 'bad' | 'neutral' | 'good' | 'blocked'
 
 export interface Step {
   stage: string
@@ -44,40 +49,37 @@ export interface Frame {
   recorded: number
 }
 
-export const N_STEPS = 5
-
 // What both outcomes have in common: everything up to the agent holding the
-// alert. The fork comes after it, at the point where the agent either can act
-// or cannot.
-export const TRUNK: readonly Step[] = [
+// alert.
+const LEAD: readonly Step[] = [
   { stage: 'Error', text: 'An unexpected error takes a job down.', tone: 'bad' },
   { stage: 'Alert', text: 'Grafana posts it to the Telegram channel.', tone: 'neutral' },
   { stage: 'Agent', text: 'The AI agent watching the channel picks it up.', tone: 'neutral' },
 ]
 
-// Branch copy is short on purpose. The two branches sit side by side, so each
-// has half the width a trunk step has — about 17 characters a line on a phone.
-// The condition above each branch carries the "why", which is what lets the
-// hand-off step say only what the agent does.
-export const BRANCHES: Record<Outcome, { condition: string; steps: readonly Step[] }> = {
-  resolved: {
-    condition: 'Permitted',
-    steps: [
-      { stage: 'Fix', text: 'It moves the job to a healthy node.', tone: 'neutral' },
-      { stage: 'Resolved', text: 'The job is running again.', tone: 'good' },
-    ],
-  },
-  handoff: {
-    condition: 'Not permitted',
-    steps: [
-      { stage: 'Hand-off', text: 'It says so in the channel.', tone: 'neutral' },
-      { stage: 'Engineer', text: 'An engineer takes over.', tone: 'neutral' },
-    ],
-  },
+// Position of the gate on the rail. Drawn as a diamond rather than a circle.
+export const GATE_INDEX = LEAD.length
+export const GATE_STAGE = 'Evaluate agent permissions'
+
+export const PATHS: Record<Outcome, readonly Step[]> = {
+  resolved: [
+    ...LEAD,
+    { stage: GATE_STAGE, text: 'Permitted: moving the job is within its role.', tone: 'neutral' },
+    { stage: 'Action', text: 'It moves the job to a healthy node.', tone: 'neutral' },
+    { stage: 'Outcome', text: 'The job is running again.', tone: 'good' },
+  ],
+  handoff: [
+    ...LEAD,
+    { stage: GATE_STAGE, text: 'Not permitted: the fix needs more access.', tone: 'blocked' },
+    { stage: 'Action', text: 'It says so in the Telegram channel.', tone: 'neutral' },
+    { stage: 'Outcome', text: 'An engineer takes over.', tone: 'neutral' },
+  ],
 }
 
+export const N_STEPS = PATHS.resolved.length
+
 // The steps an incident with this outcome runs, in order.
-export const pathOf = (outcome: Outcome): readonly Step[] => [...TRUNK, ...BRANCHES[outcome].steps]
+export const pathOf = (outcome: Outcome): readonly Step[] => PATHS[outcome]
 
 export const INITIAL_FRAME: Frame = {
   incident: 0,
@@ -89,13 +91,6 @@ export const INITIAL_FRAME: Frame = {
 export function phaseOf(frame: Frame): Phase {
   if (frame.active != null) return 'running'
   return frame.recorded >= N_STEPS ? 'complete' : 'standby'
-}
-
-// The branch this frame has committed to, or null while the fork has not been
-// reached. Nothing lights a branch before the trunk is on the record: doing so
-// would give the outcome away ahead of the step that decides it.
-export function takenBranch(frame: Frame): Outcome | null {
-  return frame.recorded >= TRUNK.length ? frame.outcome : null
 }
 
 // How long each phase holds. A finished record stays up longest: it is the
@@ -111,17 +106,21 @@ export function dwellOf(frame: Frame): number {
   return phase === 'running' ? DWELL_MS.step : DWELL_MS[phase]
 }
 
-// The line above the pipeline. A finished incident is named by its outcome.
-export const STATUS: Record<'standby' | 'running' | Outcome, string> = {
+// The line above the pipeline. The gate gets its own while it runs; a
+// finished incident is named by its outcome.
+export const STATUS: Record<'standby' | 'running' | 'gate' | Outcome, string> = {
   standby: 'Agent on standby',
   running: 'Incident in progress',
+  gate: 'Evaluating agent permissions',
   resolved: 'Resolved by the agent',
   handoff: 'Handed to an engineer',
 }
 
 export function statusOf(frame: Frame): keyof typeof STATUS {
   const phase = phaseOf(frame)
-  return phase === 'complete' ? frame.outcome : phase
+  if (phase === 'complete') return frame.outcome
+  if (frame.active === GATE_INDEX) return 'gate'
+  return phase
 }
 
 export function nextFrame(frame: Frame): Frame {

@@ -1,14 +1,14 @@
 import { describe, it, expect } from 'vitest'
 import {
-  BRANCHES,
+  GATE_INDEX,
+  GATE_STAGE,
   INITIAL_FRAME,
   N_STEPS,
   STILL_FRAME,
-  TRUNK,
   nextFrame,
   pathOf,
   phaseOf,
-  takenBranch,
+  statusOf,
   type Frame,
 } from './agentLoopBeats'
 
@@ -40,7 +40,7 @@ describe('nextFrame', () => {
 
   it('runs the steps in order, one at a time', () => {
     const running = incident(1).filter(f => phaseOf(f) === 'running')
-    expect(running.map(f => f.active)).toEqual([0, 1, 2, 3, 4])
+    expect(running.map(f => f.active)).toEqual([...Array(N_STEPS).keys()])
   })
 
   it('records each step the moment it finishes', () => {
@@ -99,44 +99,47 @@ describe('nextFrame', () => {
 
 describe('the pipeline', () => {
   it('makes every path through it N_STEPS long', () => {
-    // nextFrame counts to N_STEPS whichever branch is taken; a longer path
+    // nextFrame counts to N_STEPS whichever outcome is taken; a longer path
     // would leave a stop that never fills, a shorter one a step with no stop.
     expect(pathOf('resolved')).toHaveLength(N_STEPS)
     expect(pathOf('handoff')).toHaveLength(N_STEPS)
   })
 
-  it('shares the trunk between both outcomes', () => {
-    expect(pathOf('handoff').slice(0, TRUNK.length)).toEqual(TRUNK)
-    expect(pathOf('resolved').slice(0, TRUNK.length)).toEqual(TRUNK)
+  it('names every stop the same on both paths', () => {
+    // The rail is one fixed map: a stage name that differed by outcome would
+    // give the verdict away before the gate had been reached.
+    expect(pathOf('handoff').map(s => s.stage)).toEqual(pathOf('resolved').map(s => s.stage))
   })
 
-  it('names each branch by the condition that selects it', () => {
-    expect(BRANCHES.resolved.condition).not.toBe(BRANCHES.handoff.condition)
+  it('shares everything before the gate', () => {
+    expect(pathOf('handoff').slice(0, GATE_INDEX)).toEqual(pathOf('resolved').slice(0, GATE_INDEX))
+  })
+
+  it('puts the permissions gate right after the agent picks the alert up', () => {
+    expect(pathOf('resolved')[GATE_INDEX - 1]?.stage).toBe('Agent')
+    expect(pathOf('resolved')[GATE_INDEX]?.stage).toBe(GATE_STAGE)
+    expect(GATE_STAGE).toMatch(/evaluate agent permissions/i)
+  })
+
+  it('has the gate give a different verdict on each path', () => {
+    const permitted = pathOf('resolved')[GATE_INDEX]
+    const denied = pathOf('handoff')[GATE_INDEX]
+    expect(permitted?.text).not.toBe(denied?.text)
+    expect(denied?.tone).toBe('blocked')
+    expect(permitted?.tone).not.toBe('blocked')
   })
 })
 
-describe('takenBranch', () => {
-  it('commits to no branch while the trunk is still running', () => {
-    // Lighting a branch before the agent has the alert would give the
-    // outcome away before the step that decides it.
-    const trunk = incident(1).filter(f => f.active != null && f.active < TRUNK.length)
-    expect(trunk).toHaveLength(TRUNK.length)
-    for (const f of trunk) expect(takenBranch(f)).toBeNull()
+describe('statusOf', () => {
+  it('names the gate while it runs, and only then', () => {
+    const running = incident(1).filter(f => f.active != null)
+    expect(running.map(statusOf)).toEqual(
+      running.map(f => (f.active === GATE_INDEX ? 'gate' : 'running')),
+    )
   })
 
-  it('commits to the outcome once the trunk is on the record', () => {
-    const after = incident(1).filter(f => f.recorded >= TRUNK.length)
-    expect(after.length).toBeGreaterThan(0)
-    for (const f of after) expect(takenBranch(f)).toBe('resolved')
-
-    const handed = incident(2).filter(f => f.recorded >= TRUNK.length)
-    expect(handed.length).toBeGreaterThan(0)
-    for (const f of handed) expect(takenBranch(f)).toBe('handoff')
-  })
-
-  it('commits to no branch on standby', () => {
-    expect(takenBranch(INITIAL_FRAME)).toBeNull()
-    expect(takenBranch(incident(1).at(-1) ?? INITIAL_FRAME)).toBeNull()
+  it('names a finished incident by its outcome', () => {
+    expect(statusOf(STILL_FRAME)).toBe('resolved')
   })
 })
 

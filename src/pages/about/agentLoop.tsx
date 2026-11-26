@@ -1,16 +1,15 @@
 import { useEffect, useState } from 'react'
 import {
-  BRANCHES,
+  GATE_INDEX,
   INITIAL_FRAME,
+  N_STEPS,
   STATUS,
   STILL_FRAME,
-  TRUNK,
   dwellOf,
   nextFrame,
+  pathOf,
   statusOf,
-  takenBranch,
   type Frame,
-  type Outcome,
   type Step,
   type Tone,
 } from './agentLoopBeats'
@@ -18,44 +17,42 @@ import './agentLoop.scss'
 
 // Incident pipeline: what happens when the cluster raises an alert.
 //
-// A rail read top to bottom like a job log. Three stops form a trunk — the
-// error, the alert, the agent picking it up — and then the rail forks into two
-// branches drawn side by side: the agent fixing it, and the agent handing it
-// to an engineer. Both branches are always on screen and always named, so the
-// picture shows both outcomes whichever one the current incident takes.
+// One straight rail, read top to bottom like a job log: the error, the alert,
+// the agent picking it up, a permissions gate, what the agent does, and how it
+// ends. The gate is a diamond rather than a circle — the one stop that decides
+// rather than reports.
 //
-// Every stop carries its stage name from the start; that is the map. What an
-// incident adds is the record: each step's sentence is written as the step
-// begins and stays once it has finished, its marker fills in, and the rail is
-// drawn through to the next stop. Nothing on the record changes again. At the
-// fork the incident commits to one branch and the other is marked skipped.
-// The finished record holds for a moment, then clears for the next standby.
+// Every stop carries its stage name from the start; that is the map, and it is
+// the same for both outcomes. What an incident adds is the record: each
+// step's sentence is written as the step begins and stays once it has
+// finished, its marker fills in, and the rail is drawn through to the next
+// stop. Nothing on the record changes again. The finished record holds for a
+// moment, then clears for the next standby.
 //
 // agentLoopBeats.ts owns the sequence and the copy.
 
-type StopState = 'pending' | 'active' | 'recorded' | 'skipped'
+type StopState = 'pending' | 'active' | 'recorded'
 
-// Left to right as drawn. The agent's own fix comes first.
-const OUTCOMES: readonly Outcome[] = ['resolved', 'handoff']
-
-// A check for a step that went as intended, a bang for the failure itself.
+// A check for a step that went as intended, a bang for the failure itself, a
+// bar for the gate closing.
 const GLYPHS: Record<Tone, string> = {
   bad: 'M6 2.6v4.2M6 9.3v.1',
   neutral: 'M2.6 6.4 5 8.8l4.4-5.4',
   good: 'M2.6 6.4 5 8.8l4.4-5.4',
+  blocked: 'M3.2 6h5.6',
 }
 
-// `index` is the step's position in the incident, trunk and branch together.
 const stateAt = (frame: Frame, index: number): StopState =>
   index < frame.recorded ? 'recorded' : index === frame.active ? 'active' : 'pending'
 
 const slotOf = (index: number) => String(index + 1).padStart(2, '0')
 
-const Stop = ({ index, step, state, link }: {
+const Stop = ({ index, step, state, gate, link }: {
   index: number
   step: Step
   state: StopState
-  // Whether a link runs from this stop down to the next one in its list.
+  gate: boolean
+  // Whether a link runs from this stop down to the next one.
   link: boolean
 }) => {
   // The sentence is not rendered until the step starts, rather than rendered
@@ -63,7 +60,7 @@ const Stop = ({ index, step, state, link }: {
   // scan can land on any frame of the loop.
   const written = state === 'active' || state === 'recorded'
   return (
-    <li className="agent-loop-step" data-state={state} data-tone={step.tone}>
+    <li className="agent-loop-step" data-state={state} data-tone={step.tone} data-gate={gate || undefined}>
       <span className="agent-loop-marker">
         <svg viewBox="0 0 12 12" aria-hidden="true">
           <path d={GLYPHS[step.tone]} />
@@ -107,63 +104,32 @@ const AgentLoop = () => {
   }, [frame, reduced, hidden])
 
   const status = statusOf(frame)
-  const taken = takenBranch(frame)
 
   return (
     <div
       className="agent-loop"
       role="img"
-      aria-label="Incident handling, shown as a pipeline that forks. An unexpected error takes a job down, Grafana posts the alert to a Telegram channel, and an AI agent watching that channel picks it up. From there one of two things happens. If its permissions allow, the agent moves the job to a healthy node and the job runs again. If they do not, it says so in the channel and an engineer takes over."
+      aria-label="Incident handling, shown as a single pipeline with a permissions gate. An unexpected error takes a job down, Grafana posts the alert to a Telegram channel, and an AI agent watching that channel picks it up. The agent's permissions are then evaluated. If they allow the fix, the agent moves the job to a healthy node and the job runs again. If they do not, it says so in the channel and an engineer takes over."
     >
       <p className="agent-loop-status" data-status={status}>
         <span className="agent-loop-status-dot" />
         {STATUS[status]}
       </p>
 
-      <div className="agent-loop-pipeline">
-        <ol className="agent-loop-trunk">
-          {TRUNK.map((step, i) => (
-            // Every trunk stop links onward: the last one runs into the fork.
-            <Stop key={step.stage} index={i} step={step} state={stateAt(frame, i)} link />
-          ))}
-        </ol>
-
-        <div className="agent-loop-fork" data-taken={taken ?? 'none'}>
-          <span className="agent-loop-split" />
-          {OUTCOMES.map(outcome => {
-            const { condition, steps } = BRANCHES[outcome]
-            return (
-              <div
-                key={outcome}
-                className="agent-loop-branch"
-                data-branch={outcome}
-                data-taken={taken === outcome}
-              >
-                <span className="agent-loop-drop" />
-                <p className="agent-loop-condition">{condition}</p>
-                <ol>
-                  {steps.map((step, j) => {
-                    const index = TRUNK.length + j
-                    // Once the incident has committed to a branch, the other
-                    // one's stops are skipped rather than merely not yet run.
-                    const state: StopState =
-                      taken === outcome ? stateAt(frame, index) : taken == null ? 'pending' : 'skipped'
-                    return (
-                      <Stop
-                        key={step.stage}
-                        index={index}
-                        step={step}
-                        state={state}
-                        link={j < steps.length - 1}
-                      />
-                    )
-                  })}
-                </ol>
-              </div>
-            )
-          })}
-        </div>
-      </div>
+      <ol className="agent-loop-rail">
+        {/* Keyed by stage, which both outcomes share, so a stop keeps its
+            element — and its transitions — from one incident to the next. */}
+        {pathOf(frame.outcome).map((step, i) => (
+          <Stop
+            key={step.stage}
+            index={i}
+            step={step}
+            state={stateAt(frame, i)}
+            gate={i === GATE_INDEX}
+            link={i < N_STEPS - 1}
+          />
+        ))}
+      </ol>
     </div>
   )
 }
