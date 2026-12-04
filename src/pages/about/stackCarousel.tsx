@@ -11,7 +11,7 @@ import './stackCarousel.scss'
 //
 //   • Only software we actually run. This sits under a heading that sells
 //     the cluster; a logo here is a claim about production, not a wish list.
-//   • The groups are the point. A flat row of twenty-two logos says nothing —
+//   • The groups are the point. A flat row of twenty-five logos says nothing —
 //     "HAProxy balances internally, Traefik publishes outward" is the
 //     information, and the group label is what carries it.
 
@@ -29,7 +29,9 @@ export interface StackGroup {
 // HAProxy carries no `slug` deliberately: the only SVG it publishes is a
 // fine-stroked 64px drawing whose lines fall below a pixel at glyph size, and
 // its own branding is a wordmark anyway, so setting it as type is the
-// faithful treatment rather than a fallback. Everything else has a mark —
+// faithful treatment rather than a fallback. QuestDB and restic are set as type
+// too, for now: Simple Icons carries neither, and a vendor mark has to be
+// checked at 26px before it goes into EXTRA in scripts/gen-stack-logos.mjs. Everything else has a mark —
 // including Loki, whose glyph comes from Grafana rather than Simple Icons
 // (see scripts/gen-stack-logos.mjs).
 
@@ -58,6 +60,10 @@ const RUNTIME_GROUPS: StackGroup[] = [
     label: 'Data',
     items: [
       { name: 'PostgreSQL', slug: 'postgresql' },
+      // Durable too, so before Redis: the time-series store price-sources
+      // writes every exchange trade into, and the price providers refit from.
+      // PostgreSQL holds the chain's answers; QuestDB holds the market's.
+      { name: 'QuestDB' },
       { name: 'Redis', slug: 'redis' },
     ],
   },
@@ -128,6 +134,16 @@ const PLATFORM_GROUPS: StackGroup[] = [
     ],
   },
   {
+    // Right after Delivery because it checks what Delivery shipped: every
+    // night Trivy scans each image the cluster is running, ours and upstream
+    // alike, and a fixable HIGH or CRITICAL becomes a Grafana alert. Its own
+    // group rather than a third Delivery item: it watches what is already
+    // running rather than gating a build, so it has nothing to do with how an
+    // image gets out.
+    label: 'Image scanning',
+    items: [{ name: 'Trivy', slug: 'trivy' }],
+  },
+  {
     label: 'Hosting',
     items: [
       { name: 'OVH', slug: 'ovh' },
@@ -136,6 +152,15 @@ const PLATFORM_GROUPS: StackGroup[] = [
       // that turns to mush at glyph size (see scripts/gen-stack-logos.mjs).
       { name: 'GitHub Pages', slug: 'github' },
     ],
+  },
+  {
+    // After Hosting because it answers what happens when a host is gone:
+    // restic snapshots the databases and stateful volumes, encrypted and
+    // deduplicated, to a NAS at a separate site over the WireGuard network. The repository
+    // is append-only, so a compromised node can add snapshots but cannot
+    // delete the ones before it.
+    label: 'Backups',
+    items: [{ name: 'restic' }],
   },
   {
     // Named for the job, like every other group, rather than for the
@@ -222,8 +247,8 @@ const BOTTOM_SPEED = -21
 // A duplicated track only wraps seamlessly when one copy is at least as wide
 // as the viewport: scrollLeft stops at scrollWidth - clientWidth, so with two
 // copies of a narrower run the wrap point sits past the end of the scroll
-// range and can never be reached. These rows are short — fifteen items and
-// seven — so at desktop widths two copies is exactly that failure. Count the
+// range and can never be reached. These rows are short — sixteen items and
+// nine — so at desktop widths two copies is exactly that failure. Count the
 // copies needed instead of assuming, and re-count on resize.
 const MIN_COPIES = 2
 

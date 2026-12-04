@@ -2,7 +2,7 @@
 title: Your stake, our engine
 description: Who StakeCore serves, how its multi-provider node cluster is built, why it is not tied to any particular chain, and why delegating carries a risk profile close to simply holding the asset.
 url: https://stakecore.org/about.md
-dateModified: 2026-10-28
+dateModified: 2026-12-04
 ---
 
 # Your stake, our engine
@@ -79,26 +79,31 @@ onto that network and keeps it running, moving a job to another node when one
 fails. Each job pulls its signing keys and service credentials from Vault
 when it starts, rather than carrying them in an image. HAProxy balances traffic
 between jobs inside that network, and Traefik publishes the APIs and websites
-that need to be reachable from outside it.
+that need to be reachable from outside it. Our databases are backed up with
+restic, encrypted and append-only, to a NAS at a separate site, so a copy
+survives the loss of the node it came from.
 
 From there, everything the cluster does becomes a signal. Alloy ships every
 container's logs to Loki, Prometheus scrapes the metrics, and both are read
 through Grafana. Sentry catches what neither can: an exception reporting itself
 from inside the process that failed. Healthchecks.io waits outside the cluster
-for jobs to check in on schedule and treats silence as the alarm. When one of
-Grafana's alert rules fires, the notice lands in Telegram, and Claude helps the
+for jobs to check in on schedule and treats silence as the alarm. Every night
+Trivy scans each image the cluster runs, so a fixable vulnerability becomes a
+signal too. When one of Grafana's alert rules fires, the notice lands in Telegram, and Claude helps the
 on-call engineer work out why, correlating logs against metrics and drafting a
 fix.
 
 | Job | What we run |
 | --- | --- |
 | Orchestration and secrets | Nomad, Consul, Vault |
-| Data | PostgreSQL, Redis |
+| Data | PostgreSQL, QuestDB, Redis |
 | Private network | WireGuard, HAProxy |
 | Public edge | Traefik, Let's Encrypt |
 | Observability | Grafana, Prometheus, Loki, Alloy, Sentry, Healthchecks.io |
 | Delivery | Docker, GitHub Actions |
+| Image scanning | Trivy |
 | Hosting | OVH, Hetzner, GitHub Pages |
+| Backups | restic |
 | Alerting and triage | Telegram, Claude |
 
 ## Why StakeCore

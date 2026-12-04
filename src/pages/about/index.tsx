@@ -232,7 +232,9 @@ const Stack = () => (
                         credentials from Vault when it starts, rather than carrying them
                         in an image. HAProxy balances traffic between jobs inside that
                         network, and Traefik publishes the APIs and websites that need
-                        to be reachable from outside it.
+                        to be reachable from outside it. Our databases are backed up with
+                        restic, encrypted and append-only, to a NAS at a separate site, so
+                        a copy survives the loss of the node it came from.
                     </p>
                     <p className="about-split-body">
                         From there, everything the cluster does becomes a signal. Alloy
@@ -241,7 +243,9 @@ const Stack = () => (
                         neither can: an exception reporting itself from inside the
                         process that failed. Healthchecks.io waits outside the cluster
                         for jobs to check in on schedule and treats silence as the
-                        alarm. When one of Grafana's alert rules fires, the
+                        alarm. Every night Trivy scans each image the cluster runs, so a
+                        fixable vulnerability becomes a signal too. When one of
+                        Grafana's alert rules fires, the
                         notice lands in Telegram, and Claude helps the on-call engineer
                         work out why, correlating logs against metrics and drafting a
                         fix.

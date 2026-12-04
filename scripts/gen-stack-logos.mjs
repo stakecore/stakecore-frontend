@@ -7,7 +7,7 @@
 // 24×24 path plus its official hex. We inline the path data rather than
 // depend on the package or ship 21 separate SVG files: the whole set is
 // ~30kB of string in a lazy route chunk, against 21 extra requests and a
-// 3400-icon dependency for the twenty-one we use. The logos themselves remain trademarks of their
+// 3400-icon dependency for the twenty-two we use. The logos themselves remain trademarks of their
 // owners; naming the software you run is nominative use.
 //
 // A single path is also what makes the carousel's hover treatment work.
@@ -61,6 +61,9 @@ const SLUGS = [
   'github',
   'telegram',
   'claude',
+  // The scanner itself, not Aqua Security's company mark: Trivy is what the
+  // nightly vuln-scanner job runs over every image the cluster pulls.
+  'trivy',
 ]
 
 // Marks Simple Icons does not publish, taken from the vendor instead. Each
