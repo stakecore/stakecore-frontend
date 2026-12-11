@@ -48,6 +48,16 @@ export const hostOf = (href: string): string => {
 // two same-dated posts keep this array's relative order in the rendered feed.
 export const newsData: NewsPost[] = [
     {
+        id: 'flare-validator-restake-2026-12',
+        date: '2026-12-11',
+        category: 'Network',
+        title: 'Flare validator restaked until November 2027',
+        body: "StakeCore's Flare validator has started a new staking period, running from 11 December 2026 to 12 November 2027. Its own stake rises from 1,010,000 to 3,010,000 FLR, which triples its total capacity to 45,150,000 FLR, and the validator fee drops from 50% to 22.5%. Delegations to the previous period ended with it, so that FLR is unlocked again. To keep earning, delegate it to the new period from the Flare validator page.",
+        links: [
+            { href: 'https://flare.space/dapp/p-chain-explorer/tx/qh75NnjVa4euEkBoZUCWjSDZKsfyHtFXn3p5K7e6HiTeVp5AC' },
+        ],
+    },
+    {
         id: 'avalanchego-helicon',
         date: '2026-09-13',
         category: 'Network',

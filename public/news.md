@@ -2,7 +2,7 @@
 title: What's new
 description: Dated announcements from StakeCore — software released, changes on the networks it runs, and incidents worth recording.
 url: https://stakecore.org/news.md
-dateModified: 2026-09-13
+dateModified: 2026-12-11
 ---
 
 # What's new
@@ -15,6 +15,19 @@ Three kinds of post. **Release** — software StakeCore has built and published.
 **Network** — a change on one of the networks it runs, such as a client
 upgrade or a protocol change. **Incident** — something that went wrong, and
 what was done about it. Every post is listed on this page, newest first.
+
+## Flare validator restaked until November 2027
+
+2026-12-11 · Network
+
+StakeCore's Flare validator has started a new staking period, running from
+11 December 2026 to 12 November 2027. Its own stake rises from 1,010,000 to
+3,010,000 FLR, which triples its total capacity to 45,150,000 FLR, and the
+validator fee drops from 50% to 22.5%. Delegations to the previous period
+ended with it, so that FLR is unlocked again. To keep earning, delegate it to
+the new period from the [Flare validator page](/flare/validator.md).
+
+- <https://flare.space/dapp/p-chain-explorer/tx/qh75NnjVa4euEkBoZUCWjSDZKsfyHtFXn3p5K7e6HiTeVp5AC>
 
 ## Avalanche validators upgraded for Helicon
 
