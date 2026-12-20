@@ -154,6 +154,16 @@ const PLATFORM_GROUPS: StackGroup[] = [
     ],
   },
   {
+    // Right after Hosting because it turns what Hosting rents into cluster
+    // nodes: one inventory sets every machine's packages, firewall, WireGuard
+    // and its Nomad, Consul and Vault agents, so a new node joins the same way
+    // the last one did. Its own group rather than a Delivery item: Delivery
+    // ships the workloads, this shapes the hosts they land on, and it runs
+    // from an operator's machine, not from CI.
+    label: 'Host configuration',
+    items: [{ name: 'Ansible', slug: 'ansible' }],
+  },
+  {
     // After Hosting because it answers what happens when a host is gone:
     // restic snapshots the databases and stateful volumes, encrypted and
     // deduplicated, to a NAS at a separate site over the WireGuard network. The repository

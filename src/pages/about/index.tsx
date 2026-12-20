@@ -225,7 +225,10 @@ const Stack = () => (
                     container's full width. */}
                 <div className="about-stack-prose">
                     <p className="about-split-body">
-                        WireGuard links our nodes into one private network, whichever
+                        Ansible configures every node from one inventory, from its
+                        firewall to its WireGuard keys and cluster agents, so a new
+                        machine joins exactly as the last one did. WireGuard links our
+                        nodes into one private network, whichever
                         provider or site they sit in. Nomad places every workload onto
                         that network and keeps it running, moving a job to another node
                         when one fails. Each job pulls its signing keys and service

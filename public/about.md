@@ -2,7 +2,7 @@
 title: Your stake, our engine
 description: Who StakeCore serves, how its multi-provider node cluster is built, why it is not tied to any particular chain, and why delegating carries a risk profile close to simply holding the asset.
 url: https://stakecore.org/about.md
-dateModified: 2026-12-04
+dateModified: 2026-12-20
 ---
 
 # Your stake, our engine
@@ -73,8 +73,10 @@ that resolves the incident on its own. When its permissions are insufficient to
 fix the problem, it posts its own message to the same channel and an engineer
 takes over.
 
-**What the cluster runs on.** WireGuard links our nodes into one private
-network, whichever provider or site they sit in. Nomad places every workload
+**What the cluster runs on.** Ansible configures every node from one
+inventory, from its firewall to its WireGuard keys and cluster agents, so a new
+machine joins exactly as the last one did. WireGuard links our nodes into one
+private network, whichever provider or site they sit in. Nomad places every workload
 onto that network and keeps it running, moving a job to another node when one
 fails. Each job pulls its signing keys and service credentials from Vault
 when it starts, rather than carrying them in an image. HAProxy balances traffic
@@ -103,6 +105,7 @@ fix.
 | Delivery | Docker, GitHub Actions |
 | Image scanning | Trivy |
 | Hosting | OVH, Hetzner, GitHub Pages |
+| Host configuration | Ansible |
 | Backups | restic |
 | Alerting and triage | Telegram, Claude |
 
