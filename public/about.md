@@ -2,7 +2,7 @@
 title: Your stake, our engine
 description: Who StakeCore serves, how its multi-provider node cluster is built, why it is not tied to any particular chain, and why delegating carries a risk profile close to simply holding the asset.
 url: https://stakecore.org/about.md
-dateModified: 2026-12-20
+dateModified: 2026-12-31
 ---
 
 # Your stake, our engine
@@ -91,9 +91,10 @@ through Grafana. Sentry catches what neither can: an exception reporting itself
 from inside the process that failed. Healthchecks.io waits outside the cluster
 for jobs to check in on schedule and treats silence as the alarm. Every night
 Trivy scans each image the cluster runs, so a fixable vulnerability becomes a
-signal too. When one of Grafana's alert rules fires, the notice lands in Telegram, and Claude helps the
-on-call engineer work out why, correlating logs against metrics and drafting a
-fix.
+signal too. CrowdSec reads the SSH, firewall and web logs for signs of an
+attack, so a break-in attempt becomes one as well. When one of Grafana's alert
+rules fires, the notice lands in Telegram, and Claude helps the on-call
+engineer work out why, correlating logs against metrics and drafting a fix.
 
 | Job | What we run |
 | --- | --- |
@@ -104,6 +105,7 @@ fix.
 | Observability | Grafana, Prometheus, Loki, Alloy, Sentry, Healthchecks.io |
 | Delivery | Docker, GitHub Actions |
 | Image scanning | Trivy |
+| Intrusion detection | CrowdSec |
 | Hosting | OVH, Hetzner, GitHub Pages |
 | Host configuration | Ansible |
 | Backups | restic |

@@ -247,11 +247,12 @@ const Stack = () => (
                         process that failed. Healthchecks.io waits outside the cluster
                         for jobs to check in on schedule and treats silence as the
                         alarm. Every night Trivy scans each image the cluster runs, so a
-                        fixable vulnerability becomes a signal too. When one of
-                        Grafana's alert rules fires, the
-                        notice lands in Telegram, and Claude helps the on-call engineer
-                        work out why, correlating logs against metrics and drafting a
-                        fix.
+                        fixable vulnerability becomes a signal too. CrowdSec reads the
+                        SSH, firewall and web logs for signs of an attack, so a
+                        break-in attempt becomes one as well. When one of Grafana's
+                        alert rules fires, the notice lands in Telegram, and Claude
+                        helps the on-call engineer work out why, correlating logs
+                        against metrics and drafting a fix.
                     </p>
                 </div>
                 <StackCarousel />

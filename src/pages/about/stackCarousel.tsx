@@ -11,7 +11,7 @@ import './stackCarousel.scss'
 //
 //   • Only software we actually run. This sits under a heading that sells
 //     the cluster; a logo here is a claim about production, not a wish list.
-//   • The groups are the point. A flat row of twenty-five logos says nothing —
+//   • The groups are the point. A flat row of twenty-seven logos says nothing —
 //     "HAProxy balances internally, Traefik publishes outward" is the
 //     information, and the group label is what carries it.
 
@@ -31,9 +31,11 @@ export interface StackGroup {
 // its own branding is a wordmark anyway, so setting it as type is the
 // faithful treatment rather than a fallback. QuestDB and restic are set as type
 // too, for now: Simple Icons carries neither, and a vendor mark has to be
-// checked at 26px before it goes into EXTRA in scripts/gen-stack-logos.mjs. Everything else has a mark —
-// including Loki, whose glyph comes from Grafana rather than Simple Icons
-// (see scripts/gen-stack-logos.mjs).
+// checked at 26px before it goes into EXTRA in scripts/gen-stack-logos.mjs.
+// CrowdSec is type for good rather than for now: its mark is three llamas told
+// apart only by colour, and flattened to one tint at 26px they fuse into a
+// blob. Everything else has a mark — including Loki, whose glyph comes from
+// Grafana rather than Simple Icons (see scripts/gen-stack-logos.mjs).
 
 // Top row: what runs the workloads and moves traffic to them.
 const RUNTIME_GROUPS: StackGroup[] = [
@@ -142,6 +144,16 @@ const PLATFORM_GROUPS: StackGroup[] = [
     // image gets out.
     label: 'Image scanning',
     items: [{ name: 'Trivy', slug: 'trivy' }],
+  },
+  {
+    // Right after Image scanning because it is the other half of the same
+    // question: Trivy looks for a way in, CrowdSec for someone trying one. It
+    // reads the SSH, firewall and web logs already in Loki, and a detection
+    // becomes a Grafana alert. Not Observability: that group collects and
+    // shows signals whatever they mean, this judges one kind of them. Keep the
+    // copy to detection, which is the job it does here.
+    label: 'Intrusion detection',
+    items: [{ name: 'CrowdSec' }],
   },
   {
     label: 'Hosting',
@@ -258,7 +270,7 @@ const BOTTOM_SPEED = -21
 // as the viewport: scrollLeft stops at scrollWidth - clientWidth, so with two
 // copies of a narrower run the wrap point sits past the end of the scroll
 // range and can never be reached. These rows are short — sixteen items and
-// nine — so at desktop widths two copies is exactly that failure. Count the
+// eleven — so at desktop widths two copies is exactly that failure. Count the
 // copies needed instead of assuming, and re-count on resize.
 const MIN_COPIES = 2
 
