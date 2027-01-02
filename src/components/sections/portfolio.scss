@@ -47,7 +47,6 @@
 }
 
 .protocols-tile {
-    container-type: inline-size;
     display: flex;
     flex-direction: column;
     border: 1px solid var(--border-subtle);
@@ -67,15 +66,15 @@
     // object-fit: cover gave the <img>.
 }
 
+// Two matching columns: network over name, "APY" over its figure.
 .protocols-tile-content {
     display: flex;
-    align-items: last baseline;
     justify-content: space-between;
     gap: 8px;
     padding: 16px;
 }
 
-.protocols-tile-category {
+.protocols-tile-caption {
     display: block;
     margin-bottom: 8px;
     font-family: var(--font-sans);
@@ -86,7 +85,9 @@
     color: var(--main-color);
 }
 
-.protocols-tile-title {
+.protocols-tile-title,
+.protocols-tile-apy-value {
+    display: block;
     font-family: var(--font-sans);
     font-size: t.$text-lg;
     font-weight: t.$weight-medium;
@@ -95,36 +96,9 @@
     margin: 0;
 }
 
-// The figure stands as tall as the chain label and title together; the unit
-// keeps the chain label's small uppercase type.
-.protocols-tile-apy {
-    font-family: var(--font-sans);
-    font-size: t.$text-xs;
-    font-weight: t.$weight-medium;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    color: var(--main-color);
-    white-space: nowrap;
-}
+.protocols-tile-apy { text-align: right; }
 
 .protocols-tile-apy-value {
-    font-size: t.$text-2xl;
-    line-height: 1;
     font-variant-numeric: tabular-nums;
-    letter-spacing: -0.02em;
-    color: var(--heading-color);
-}
-
-// Too narrow for the large figure beside "Validator": the unit moves above a
-// smaller one, and the two lines still match the label and title in height.
-// A container query because tile width does not grow with the viewport: it
-// drops each time the grid gains columns.
-@container (max-width: 288px) {
-    .protocols-tile-apy {
-        display: flex;
-        flex-direction: column-reverse;
-        align-items: flex-end;
-    }
-
-    .protocols-tile-apy-value { font-size: t.$text-xl; }
+    white-space: nowrap;
 }

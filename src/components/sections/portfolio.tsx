@@ -71,17 +71,17 @@ const Portfolio = () => {
                                 <Thumbnail />
                             </div>
                             <div className="protocols-tile-content">
-                                <div className="protocols-tile-label">
-                                    <span className="protocols-tile-category">{category}</span>
+                                <div>
+                                    <span className="protocols-tile-caption">{category}</span>
                                     <h3 className="protocols-tile-title">{title}</h3>
                                 </div>
                                 {/* "—" until loaded or on failure, so the row never reflows. */}
-                                <span className="protocols-tile-apy">
+                                <div className="protocols-tile-apy">
+                                    <span className="protocols-tile-caption">APY</span>
                                     <span className="protocols-tile-apy-value">
                                         {formatApy(apys?.get(apyKey(chain, protocol)))}
                                     </span>
-                                    {' '}APY
-                                </span>
+                                </div>
                             </div>
                         </Link>
                     ))}
