@@ -47,20 +47,14 @@
 }
 
 .protocols-tile {
+    container-type: inline-size;
     display: flex;
     flex-direction: column;
     border: 1px solid var(--border-subtle);
     overflow: hidden;
     transition: border-color 150ms ease-out;
 
-    &:hover {
-        border-color: var(--border-strong);
-
-        .protocols-tile-arrow {
-            color: var(--heading-color);
-            transform: translate(2px, -2px);
-        }
-    }
+    &:hover { border-color: var(--border-strong); }
 }
 
 .protocols-tile-image {
@@ -74,20 +68,16 @@
 }
 
 .protocols-tile-content {
-    padding: 16px;
-}
-
-// Chain label on the left, APY on the right, one line.
-.protocols-tile-meta {
     display: flex;
-    align-items: baseline;
+    align-items: last baseline;
     justify-content: space-between;
     gap: 8px;
-    margin-bottom: 8px;
+    padding: 16px;
 }
 
 .protocols-tile-category {
     display: block;
+    margin-bottom: 8px;
     font-family: var(--font-sans);
     font-size: t.$text-xs;
     font-weight: t.$weight-medium;
@@ -97,10 +87,6 @@
 }
 
 .protocols-tile-title {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
     font-family: var(--font-sans);
     font-size: t.$text-lg;
     font-weight: t.$weight-medium;
@@ -109,15 +95,8 @@
     margin: 0;
 }
 
-.protocols-tile-arrow {
-    flex-shrink: 0;
-    color: var(--main-color);
-    transition: transform 150ms ease-out, color 150ms ease-out;
-}
-
-
-// Same small uppercase type as the chain label; only the figure is lifted to
-// the heading colour so it reads as a value, not a second label.
+// The figure stands as tall as the chain label and title together; the unit
+// keeps the chain label's small uppercase type.
 .protocols-tile-apy {
     font-family: var(--font-sans);
     font-size: t.$text-xs;
@@ -129,7 +108,23 @@
 }
 
 .protocols-tile-apy-value {
+    font-size: t.$text-2xl;
+    line-height: 1;
     font-variant-numeric: tabular-nums;
-    letter-spacing: 0.02em;
+    letter-spacing: -0.02em;
     color: var(--heading-color);
+}
+
+// Too narrow for the large figure beside "Validator": the unit moves above a
+// smaller one, and the two lines still match the label and title in height.
+// A container query because tile width does not grow with the viewport: it
+// drops each time the grid gains columns.
+@container (max-width: 288px) {
+    .protocols-tile-apy {
+        display: flex;
+        flex-direction: column-reverse;
+        align-items: flex-end;
+    }
+
+    .protocols-tile-apy-value { font-size: t.$text-xl; }
 }

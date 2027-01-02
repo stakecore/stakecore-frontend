@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
 import useSWR from 'swr'
-import { RiArrowRightUpLine } from '@remixicon/react'
 import { LandingPageService } from '~/backendApi'
 import { protocolsData } from '../../utils/data/protocols'
 import PageHeader from '~/components/ui/pageHeader'
@@ -72,21 +71,17 @@ const Portfolio = () => {
                                 <Thumbnail />
                             </div>
                             <div className="protocols-tile-content">
-                                {/* The APY shares the chain label's line, so it adds no height.
-                                    "—" until loaded or on failure, so the row never reflows. */}
-                                <div className="protocols-tile-meta">
+                                <div className="protocols-tile-label">
                                     <span className="protocols-tile-category">{category}</span>
-                                    <span className="protocols-tile-apy">
-                                        <span className="protocols-tile-apy-value">
-                                            {formatApy(apys?.get(apyKey(chain, protocol)))}
-                                        </span>
-                                        {' '}APY
-                                    </span>
+                                    <h3 className="protocols-tile-title">{title}</h3>
                                 </div>
-                                <h3 className="protocols-tile-title">
-                                    <span>{title}</span>
-                                    <RiArrowRightUpLine size={16} className="protocols-tile-arrow" />
-                                </h3>
+                                {/* "—" until loaded or on failure, so the row never reflows. */}
+                                <span className="protocols-tile-apy">
+                                    <span className="protocols-tile-apy-value">
+                                        {formatApy(apys?.get(apyKey(chain, protocol)))}
+                                    </span>
+                                    {' '}APY
+                                </span>
                             </div>
                         </Link>
                     ))}
